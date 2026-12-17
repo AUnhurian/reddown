@@ -1099,6 +1099,48 @@ body:not(.dark-theme) #preview-content blockquote {
     color: #666666;
 }
 
+#preview-content details.redmine-collapse {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    background-color: #252526;
+}
+
+body:not(.dark-theme) #preview-content details.redmine-collapse {
+    border-color: #d0d7de;
+    background-color: #f6f8fa;
+}
+
+#preview-content details.redmine-collapse summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #4ec9b0;
+    list-style: none;
+}
+
+#preview-content details.redmine-collapse summary::-webkit-details-marker {
+    display: none;
+}
+
+#preview-content details.redmine-collapse summary::before {
+    content: '▸ ';
+    display: inline-block;
+    transition: transform 0.15s ease;
+}
+
+#preview-content details.redmine-collapse[open] summary::before {
+    transform: rotate(90deg);
+}
+
+body:not(.dark-theme) #preview-content details.redmine-collapse summary {
+    color: #0969da;
+}
+
+#preview-content details.redmine-collapse > :not(summary) {
+    margin-top: 12px;
+}
+
 .notification {
     position: fixed;
     top: 20px;

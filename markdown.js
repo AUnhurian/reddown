@@ -103,6 +103,38 @@ function taskListPlugin(md) {
     })
 }
 
+const REDMINE_COLLAPSE_REGEX = /\{\{collapse\(([^)\n]*)\)\s*\n([\s\S]*?)\n\}\}/g
+
+function escapeHtml(text) {
+    return text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+}
+
+export function renderMarkdown(md, src, isRedmineMode = true) {
+    if (!isRedmineMode) {
+        return md.render(src)
+    }
+
+    const collapses = []
+    const processed = src.replace(REDMINE_COLLAPSE_REGEX, (_, title, body) => {
+        const index = collapses.length
+        collapses.push({ title: title.trim(), body: body.trimEnd() })
+        return `\n<div data-reddown-collapse="${index}"></div>\n`
+    })
+
+    let html = md.render(processed)
+    collapses.forEach(({ title, body }, index) => {
+        const innerHtml = md.render(body)
+        const details = `<details class="redmine-collapse"><summary>${escapeHtml(title)}</summary>${innerHtml}</details>`
+        html = html.replace(`<div data-reddown-collapse="${index}"></div>`, details)
+    })
+
+    return html
+}
+
 export function createMarkdownProcessor(isRedmineMode = true) {
     const md = new MarkdownIt({
         html: true,
