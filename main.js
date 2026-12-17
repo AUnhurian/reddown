@@ -1,5 +1,5 @@
 import * as monaco from 'monaco-editor'
-import { createMarkdownProcessor, getMarkdownMode, setMarkdownMode } from './markdown.js'
+import { createMarkdownProcessor, getMarkdownMode, renderMarkdown, setMarkdownMode } from './markdown.js'
 
 let editor
 let markdownProcessor
@@ -96,6 +96,17 @@ function updateButtonTooltips(isRedmineMode) {
         } else {
             underlineBtn.title = 'Underline not available in Standard Markdown'
             underlineBtn.style.opacity = '0.5'
+        }
+    }
+
+    const collapseBtn = document.getElementById('collapse-btn')
+    if (collapseBtn) {
+        if (isRedmineMode) {
+            collapseBtn.title = 'Collapse block - Redmine {{collapse(Title) ... }}'
+            collapseBtn.style.opacity = '1'
+        } else {
+            collapseBtn.title = 'Collapse not available in Standard Markdown'
+            collapseBtn.style.opacity = '0.5'
         }
     }
 }
@@ -195,7 +206,7 @@ function addEditorCommands() {
 }
 
 function updatePreview(content) {
-    const html = markdownProcessor.render(content)
+    const html = renderMarkdown(markdownProcessor, content, getMarkdownMode())
     document.getElementById('preview-content').innerHTML = html
 }
 
@@ -693,6 +704,46 @@ function insertQuote() {
     insertLinePrefix('> ', 'Quote')
 }
 
+function insertCollapse() {
+    if (!getMarkdownMode()) {
+        showNotification('Collapse is only available in Redmine mode', 'error')
+        return
+    }
+
+    const selection = editor.getSelection()
+    const selectedText = editor.getModel().getValueInRange(selection)
+    const title = 'Показати результати тестування'
+
+    if (selectedText) {
+        const block = `{{collapse(${title})\n${selectedText}\n\n}}`
+        editor.executeEdits('collapse', [{
+            range: selection,
+            text: block,
+            forceMoveMarkers: true
+        }])
+
+        const titleStart = selection.startColumn + '{{collapse('.length
+        editor.setSelection(new monaco.Range(
+            selection.startLineNumber,
+            titleStart,
+            selection.startLineNumber,
+            titleStart + title.length
+        ))
+    } else {
+        const block = `{{collapse(${title})
+Тут прихований текст.
+
+Можна писати кілька рядків.
+
+* пункт 1
+* пункт 2
+
+}}`
+        insertAtCursor(block, title)
+    }
+    editor.focus()
+}
+
 function insertHorizontalRule() {
     insertAtCursor('\n---\n')
 }
@@ -1043,6 +1094,7 @@ function initFormattingButtons() {
     document.getElementById('ol-btn').addEventListener('click', () => insertList(true))
     document.getElementById('task-btn').addEventListener('click', insertTask)
     document.getElementById('quote-btn').addEventListener('click', insertQuote)
+    document.getElementById('collapse-btn').addEventListener('click', insertCollapse)
     
     document.getElementById('link-btn').addEventListener('click', insertLink)
     document.getElementById('image-btn').addEventListener('click', insertImage)
